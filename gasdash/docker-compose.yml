@@ -1,0 +1,20 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - FRONTEND_ORIGIN=http://localhost:5173
+      - EC_OIL_BULLETIN_PAGE=https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en
+      - FRED_BRENT_CSV_URL=https://fred.stlouisfed.org/graph/fredgraph.csv?id=WCOILBRENTEU
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - VITE_API_BASE=http://localhost:3001
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend

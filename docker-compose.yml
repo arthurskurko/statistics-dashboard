@@ -1,0 +1,19 @@
+
+services:
+  backend:
+    build: ./backend
+    ports: ["3001:3001"]
+    # bind-mount source for live reload and use nodemon if available
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: node --watch server.js
+
+  frontend:
+    build: ./frontend
+    ports: ["5173:5173"]
+    depends_on: [backend]
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host
