@@ -6,19 +6,38 @@ import {Chart,LineElement,PointElement,LinearScale,CategoryScale,Legend} from "c
 Chart.register(LineElement,PointElement,LinearScale,CategoryScale,Legend)
 
 function App(){
- const [d,setD]=useState([])
+ const [resp,setResp]=useState({source:'',data:[]})
  const [period,setPeriod]=useState('week')
- useEffect(()=>{
-   fetch(`http://localhost:3001/api/data?period=${period}`)
+ const [refreshCount,setRefreshCount]=useState(0)
+ const [lastUpdate,setLastUpdate]=useState(null)
+ const [sourceOverride,setSourceOverride]=useState('auto')
+ const [forceFetch,setForceFetch]=useState(false)
+ const fetchData = () => {
+   const url = new URL('http://localhost:3001/api/data');
+   url.searchParams.set('period', period);
+   if(sourceOverride && sourceOverride !== 'auto') url.searchParams.set('source', sourceOverride);
+   if(forceFetch) {
+     url.searchParams.set('force','true');
+     setForceFetch(false);
+   }
+   fetch(url.toString())
      .then(r=>r.json())
-     .then(setD)
- },[period])
+     .then(data=>{
+       setResp(data);
+       setLastUpdate(new Date().toLocaleString());
+     });
+ }
+ useEffect(()=>{
+   fetchData();
+ },[period,refreshCount])
+ const d = resp.data || []
  // use generic label property returned by server
  const labels = d.map(x=>x.label)
  const brentData = {labels,datasets:[{label:"Brent (USD/barrel)",data:d.map(x=>x.brent),borderColor:'blue',backgroundColor:'rgba(0,0,255,0.1)'}]}
  const gasData = {labels,datasets:[{label:"Gasoline (€/L)",data:d.map(x=>x.gasoline),borderColor:'green',backgroundColor:'rgba(0,255,0,0.1)'}]}
  return <div style={{width:900,margin:"40px auto"}}>
  <h2>Estonia Gasoline vs Brent</h2>
+ <p><em>source: {resp.source || 'unknown'}</em></p>
  <div style={{margin:'20px 0'}}>
    <label>
      Period:&nbsp;
@@ -29,6 +48,18 @@ function App(){
        <option value="month">Monthly</option>
      </select>
    </label>
+   &nbsp;&nbsp;
+   <label>
+     Source:&nbsp;
+     <select value={sourceOverride} onChange={e=>{setSourceOverride(e.target.value); setRefreshCount(c=>c+1);}}>
+       <option value="auto">Auto</option>
+       <option value="stat">Stats EE</option>
+       <option value="excel">Excel</option>
+     </select>
+   </label>
+   &nbsp;&nbsp;
+   <button onClick={()=>{setForceFetch(true); setRefreshCount(c=>c+1);}}>Refresh</button>
+   {lastUpdate && <span style={{marginLeft:10,fontStyle:'italic'}}>last: {lastUpdate}</span>}
  </div>
  {d.length>0 && <>
    <div style={{marginBottom:40}}>

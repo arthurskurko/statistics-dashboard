@@ -10,9 +10,11 @@ app.get('/api/health',(req,res)=>res.json({status:'ok'}))
 
 app.get('/api/data', async (req, res) => {
  const period = req.query.period || 'week'; // week, day, hour, month
+ const sourceHint = req.query.source || 'auto'; // 'stat','excel','auto'
+ const force = req.query.force === 'true';
  try {
-   const series = await getSeriesForPeriod(period);
-   res.json(series);
+   const { series, source } = await getSeriesForPeriod(period, { sourceHint, force });
+   res.json({ source, data: series });
  } catch (err) {
    console.error('data error', err);
    res.status(500).json({ error: err.message });
